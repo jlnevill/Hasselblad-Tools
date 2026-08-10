@@ -1,0 +1,1085 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>3FR and Phos Inspector</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg-0:#0d0f11;
+    --bg-1:#15181b;
+    --bg-2:#1c2024;
+    --line:#2a2f34;
+    --line-soft:#22262a;
+    --text-0:#e8e6df;
+    --text-1:#9aa0a6;
+    --text-2:#666d73;
+    --amber:#e0a24a;
+    --amber-dim:#7a5a2c;
+    --cyan:#5cc9c9;
+    --cyan-dim:#2f5f5f;
+    --red:#c96a5c;
+    --green:#7fae6a;
+    --mono:'JetBrains Mono', monospace;
+    --sans:'Space Grotesk', sans-serif;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    background:
+      radial-gradient(ellipse at 20% -10%, #1a1e22 0%, transparent 55%),
+      var(--bg-0);
+    color:var(--text-0);
+    font-family:var(--sans);
+    min-height:100vh;
+    padding:28px 20px 60px;
+  }
+  .wrap{max-width:1080px;margin:0 auto;}
+
+  /* header */
+  header{
+    display:flex;justify-content:space-between;align-items:flex-end;
+    border-bottom:1px solid var(--line);
+    padding-bottom:16px;margin-bottom:22px;flex-wrap:wrap;gap:12px;
+  }
+  .title-block h1{
+    font-size:22px;font-weight:700;letter-spacing:0.01em;margin:0 0 4px;
+    display:flex;align-items:center;gap:10px;
+  }
+  .title-block h1 .dot{
+    width:8px;height:8px;border-radius:50%;background:var(--amber);
+    box-shadow:0 0 8px var(--amber);
+  }
+  .title-block .sub{
+    font-family:var(--mono);font-size:11.5px;color:var(--text-2);letter-spacing:0.03em;
+  }
+  .badge-row{display:flex;gap:8px;align-items:center;}
+  .vbadge{
+    font-family:var(--mono);font-size:10.5px;color:var(--bg-0);
+    background:var(--amber);padding:3px 8px;border-radius:3px;font-weight:600;
+    letter-spacing:0.03em;
+  }
+
+  /* dropzone */
+  #dropzone{
+    border:1px dashed var(--line);
+    border-radius:6px;
+    background:var(--bg-1);
+    padding:36px 20px;
+    text-align:center;
+    cursor:pointer;
+    transition:border-color .15s, background .15s;
+    margin-bottom:26px;
+  }
+  #dropzone.drag{
+    border-color:var(--cyan);
+    background:#16211f;
+  }
+  #dropzone .dz-icon{
+    font-family:var(--mono);color:var(--cyan);font-size:22px;margin-bottom:10px;letter-spacing:0.15em;
+  }
+  #dropzone .dz-main{font-size:14.5px;color:var(--text-0);margin-bottom:4px;}
+  #dropzone .dz-main strong{color:var(--cyan);font-weight:600;}
+  #dropzone .dz-sub{font-family:var(--mono);font-size:11px;color:var(--text-2);}
+  #fileInput{display:none;}
+
+  #errBox{
+    display:none;
+    border:1px solid var(--red);
+    background:#241615;
+    color:#e0938a;
+    font-family:var(--mono);
+    font-size:12px;
+    padding:12px 14px;
+    border-radius:4px;
+    margin-bottom:20px;
+  }
+
+  /* panel */
+  #panel{display:none;}
+  .id-strip{
+    display:flex;flex-wrap:wrap;gap:22px;
+    background:var(--bg-1);border:1px solid var(--line);border-radius:6px;
+    padding:14px 18px;margin-bottom:22px;
+  }
+  .id-item .k{font-family:var(--mono);font-size:9.5px;color:var(--text-2);text-transform:uppercase;letter-spacing:0.08em;margin-bottom:3px;}
+  .id-item .v{font-family:var(--mono);font-size:12.5px;color:var(--text-0);}
+  .id-item .v.approved{color:var(--green);}
+  .id-item .v.notapproved{color:var(--text-2);}
+  .id-item .v.red{color:var(--red);}
+  .id-item .v.yellow{color:var(--amber);}
+
+  .grid{
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:18px;
+    margin-bottom:18px;
+  }
+  #cardExif{grid-column:1 / -1;}
+  .id-strip.wide{grid-column:1 / -1;}
+  @media(max-width:760px){.grid{grid-template-columns:1fr;}}
+
+  .card{
+    background:var(--bg-1);
+    border:1px solid var(--line);
+    border-radius:6px;
+    padding:16px 18px 18px;
+  }
+  .card.wide{grid-column:1 / -1;}
+  .card h2{
+    font-size:11px;text-transform:uppercase;letter-spacing:0.09em;
+    color:var(--amber);margin:0 0 12px;font-weight:600;
+    display:flex;align-items:center;gap:8px;
+  }
+  .card h2::after{content:'';flex:1;height:1px;background:var(--line-soft);}
+
+  .row{
+    display:flex;justify-content:space-between;align-items:baseline;
+    padding:5px 0;border-bottom:1px solid var(--line-soft);
+    font-size:12.5px;gap:12px;
+  }
+  .row:last-child{border-bottom:none;}
+  .row .lbl{color:var(--text-1);}
+  .row .val{font-family:var(--mono);color:var(--text-0);text-align:right;}
+  .row .val.accent{color:var(--cyan);}
+  .row .val.warn{color:var(--amber);}
+  .row .val.muted{color:var(--text-2);}
+
+  /* toggle grid (LED indicators) */
+  .toggles{
+    display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));
+    gap:6px 14px;
+  }
+  .toggle{
+    display:flex;align-items:center;gap:7px;
+    font-family:var(--mono);font-size:11px;padding:3px 0;
+  }
+  .toggle .led{
+    width:7px;height:7px;border-radius:50%;flex:none;
+    background:var(--line);
+  }
+  .toggle.on .led{background:var(--cyan);box-shadow:0 0 5px var(--cyan);}
+  .toggle.off .led{background:#3a3f44;}
+  .toggle.on span.lab{color:var(--text-0);}
+  .toggle.off span.lab{color:var(--text-2);}
+
+  /* curve scope */
+  .scope-wrap{display:flex;gap:18px;flex-wrap:wrap;align-items:flex-start;}
+  .scope-svg-box{flex:none;}
+  .scope-legend{font-family:var(--mono);font-size:10.5px;color:var(--text-2);display:flex;flex-direction:column;gap:6px;justify-content:center;}
+  .scope-legend .leg{display:flex;align-items:center;gap:6px;}
+  .leg .sw{width:10px;height:2px;}
+
+  #clearBtn:hover{color:var(--red);border-color:var(--red);}
+  footer{
+    margin-top:30px;text-align:center;font-family:var(--mono);
+    font-size:10.5px;color:var(--text-2);
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div class="title-block">
+      <h1><span class="dot"></span>3FR and Phos Inspector</h1>
+      <div class="sub">.3FR RAW + .PHOS SIDECAR · HASSELBLAD EXIF &amp; EDIT-RECIPE READER</div>
+    </div>
+    <div style="display:flex;align-items:center;gap:10px;">
+      <button id="clearBtn" style="font-family:var(--mono);font-size:10.5px;color:var(--text-2);background:transparent;border:1px solid var(--line);border-radius:4px;padding:4px 10px;cursor:pointer;letter-spacing:0.02em;transition:color .15s,border-color .15s;">Clear all</button>
+      <div class="badge-row"><span class="vbadge">v1</span></div>
+    </div>
+  </header>
+
+  <div id="dropzone">
+    <div class="dz-icon">&lt;／&gt;</div>
+    <div class="dz-main">Drop a <strong>.3FR</strong> raw file (optionally + matching <strong>.phos</strong> sidecar), or click to browse</div>
+    <div class="dz-sub">Reads locally in your browser — nothing is uploaded</div>
+    <input type="file" id="fileInput" accept=".phos,.3fr,.3FR,.xml,text/xml,text/plain">
+  </div>
+
+  <div id="errBox"></div>
+
+  <div id="panel">
+
+    <div class="grid">
+      <div class="card wide" id="cardThumb" style="display:none;text-align:center;padding:0;overflow:hidden;">
+        <img id="thumbImg" style="display:block;width:100%;max-height:320px;object-fit:contain;background:var(--bg-2);" alt="3FR preview">
+      </div>
+      <div class="id-strip wide" id="idStrip" style="display:none;margin:0;"></div>
+      <div id="presetNote" style="display:none;font-family:var(--mono);font-size:10.5px;color:var(--text-2);margin:-14px 0 0;line-height:1.5;grid-column:1 / -1;"></div>
+      <div class="card" id="cardExif" style="display:none;">
+        <h2>.3FR EXIF</h2>
+        <div id="exifRows"></div>
+      </div>
+      <div class="card" id="cardCapture"><h2>.phos Capture</h2><div id="captureRows"></div></div>
+      <div class="card" id="cardTone"><h2>.phos Exposure</h2><div id="toneRows"></div></div>
+      <div class="card" id="cardColor"><h2>.phos Color &amp; White Balance</h2><div id="colorRows"></div></div>
+      <div class="card" id="cardLens"><h2>.phos Lens &amp; Geometry</h2><div id="lensRows"></div></div>
+      <div class="card" id="cardSharp"><h2>.phos Sharpening &amp; Noise Filter</h2><div id="sharpRows"></div></div>
+      <div class="card" id="cardGrain"><h2>.phos Film Grain</h2><div id="grainRows"></div></div>
+
+      <div class="card wide" id="cardLocal" style="display:none;">
+        <h2>.phos Local Adjustment Layers</h2>
+        <div id="localRows"></div>
+      </div>
+
+      <div class="card wide" id="cardSelective" style="display:none;">
+        <h2>.phos Selective Color</h2>
+        <div id="selectiveRows"></div>
+      </div>
+
+      <div class="card wide" id="cardCurve">
+        <h2>.phos Tone Curve Scope</h2>
+        <div class="scope-wrap">
+          <div class="scope-svg-box" id="curveSvgBox"></div>
+          <div class="scope-legend" id="curveLegend"></div>
+        </div>
+      </div>
+
+      <div class="card wide" id="cardToggles">
+        <h2>.phos Pipeline Stages Applied</h2>
+        <div class="toggles" id="togglesGrid"></div>
+      </div>
+    </div>
+
+  </div>
+
+  <footer>3FR AND PHOS INSPECTOR — reads Hasselblad .3FR raw EXIF and Phocus .phos edit-recipe sidecars</footer>
+</div>
+
+<script>
+(function(){
+  const dz = document.getElementById('dropzone');
+  const fileInput = document.getElementById('fileInput');
+  const errBox = document.getElementById('errBox');
+  const panel = document.getElementById('panel');
+
+  dz.addEventListener('click', ()=> fileInput.click());
+  fileInput.addEventListener('change', e=>{
+    if(e.target.files.length) handleFile(e.target.files[0]);
+  });
+  ['dragenter','dragover'].forEach(evt=>{
+    dz.addEventListener(evt, e=>{ e.preventDefault(); dz.classList.add('drag'); });
+  });
+  ['dragleave','drop'].forEach(evt=>{
+    dz.addEventListener(evt, e=>{ e.preventDefault(); dz.classList.remove('drag'); });
+  });
+  dz.addEventListener('drop', e=>{
+    e.preventDefault();
+    if(e.dataTransfer.files.length) handleFile(e.dataTransfer.files[0]);
+  });
+
+  let currentIC = null;
+  let currentSettings = null;
+  let currentFilename = '';
+  let currentExif = null;
+  let currentExifFilename = '';
+  let loadedPhos = null;
+  let loadedPhosName = '';
+  let loaded3fr = null;
+  let loaded3frName = '';
+
+  function basename(name){ return name.replace(/\.phos$/i,'').replace(/\.3fr$/i,'').toLowerCase(); }
+
+  function handleFile(file){
+    errBox.style.display='none';
+    const ext = (file.name.split('.').pop() || '').toLowerCase();
+    const base = basename(file.name);
+
+    if (ext === '3fr') {
+      const reader = new FileReader();
+      reader.onload = ()=>{
+        try{
+          loaded3fr = parseTiffExif(reader.result);
+          loaded3frName = file.name;
+          currentExif = loaded3fr;
+          currentExifFilename = file.name;
+          showThumbnail(currentExif);
+          if (loadedPhos) {
+            if (basename(loadedPhosName) === base) {
+              render(loadedPhos, loadedPhosName);
+            } else {
+              showError('Filename mismatch. Loaded phos: ' + loadedPhosName + '. Dropped 3FR: ' + file.name);
+            }
+          } else {
+            show3frStandalone();
+          }
+        }catch(err){
+          showError('Could not parse EXIF from this .3FR file. ' + err.message);
+          console.error(err);
+        }
+      };
+      reader.onerror = ()=> showError('Could not read the file from disk.');
+      reader.readAsArrayBuffer(file);
+    } else {
+      const reader = new FileReader();
+      reader.onload = ()=>{
+        try{
+          const data = parsePlist(reader.result);
+          loadedPhos = data;
+          loadedPhosName = file.name;
+          if (loaded3fr) {
+            if (basename(loaded3frName) === base) {
+              currentExif = loaded3fr;
+              currentExifFilename = loaded3frName;
+              render(data, file.name);
+            } else {
+              showError('Filename mismatch. Loaded 3FR: ' + loaded3frName + '. Dropped phos: ' + file.name);
+            }
+          } else {
+            render(data, file.name);
+          }
+        }catch(err){
+          showError('Could not parse this file as a Phocus plist. ' + err.message);
+          console.error(err);
+        }
+      };
+      reader.onerror = ()=> showError('Could not read the file from disk.');
+      reader.readAsText(file);
+    }
+  }
+
+  function show3frStandalone(){
+    const idStrip = document.getElementById('idStrip');
+    idStrip.innerHTML = '';
+    idStrip.style.display = 'flex';
+    [['Source file', currentExifFilename], ['File type', 'Hasselblad 3FR Raw']].forEach(([k,v])=>{
+      const el = document.createElement('div'); el.className='id-item';
+      el.innerHTML = `<div class="k">${k}</div><div class="v">${v}</div>`;
+      idStrip.appendChild(el);
+    });
+    document.getElementById('presetNote').style.display = 'none';
+    ['cardCapture','cardTone','cardColor','cardLens','cardSharp','cardGrain','cardLocal','cardSelective','cardCurve','cardToggles'].forEach(id=>{
+      document.getElementById(id).style.display = 'none';
+    });
+    renderExifCard();
+    panel.style.display = 'block';
+  }
+
+  function showError(msg){
+    errBox.textContent = msg;
+    errBox.style.display='block';
+    panel.style.display='none';
+  }
+
+  function signed(v){ v = Math.round(v); return (v>0?'+':'') + v; }
+
+  /* ---------- TIFF/EXIF parser for Hasselblad .3FR ---------- */
+  const tiffTagNames = {
+    0x010F:'Make',0x0110:'Model',0x0112:'Orientation',0x0131:'Software',0x0132:'DateTime',0x8298:'Copyright',
+    0x829A:'ExposureTime',0x829D:'FNumber',0x8822:'ExposureProgram',0x8827:'ISOSpeedRatings',
+    0x9003:'DateTimeOriginal',0x9011:'OffsetTimeOriginal',0x9204:'ExposureBiasValue',
+    0x9205:'MaxApertureValue',0x9206:'SubjectDistance',0x9207:'MeteringMode',0x9209:'Flash',0x920A:'FocalLength',
+    0xA001:'ColorSpace',0xA405:'FocalLengthIn35mm',0xA420:'ImageUniqueID',
+    0xA433:'LensMake',0xA434:'LensModel',
+    0x0100:'ImageWidth',0x0101:'ImageLength',0x0102:'BitsPerSample',0x0103:'Compression',
+    0x0111:'StripOffsets',0x0115:'SamplesPerPixel',0x0116:'RowsPerStrip',0x0117:'StripByteCounts',
+    0xC62F:'CameraSerialNumber',0xC614:'UniqueCameraModel'
+  };
+
+  function parseTiffExif(buffer){
+    const view = new DataView(buffer);
+    const sig = String.fromCharCode(view.getUint8(0),view.getUint8(1));
+    const le = sig === 'II';
+    if (sig !== 'II' && sig !== 'MM') throw new Error('Not a TIFF file (byte order: ' + sig + ')');
+    const magic = view.getUint16(2, le);
+    if (magic !== 42) throw new Error('Not a valid TIFF file (magic=' + magic + ')');
+
+    let ifdOffset = view.getUint32(4, le);
+    const result = { ifd0:{}, exif:{}, subifd:{} };
+
+    const ifd0 = readIFD(ifdOffset);
+    Object.assign(result.ifd0, ifd0.tags);
+    if (ifd0.pointers.ExifIFD) {
+      const exifd = readIFD(ifd0.pointers.ExifIFD);
+      Object.assign(result.exif, exifd.tags);
+    }
+    if (ifd0.pointers.SubIFD) {
+      const subifd = readIFD(ifd0.pointers.SubIFD);
+      Object.assign(result.subifd, subifd.tags);
+    }
+    result._buffer = buffer;
+    result._preview = extractPreview(result.ifd0);
+    return result;
+
+    function extractPreview(ifd0){
+      if (!ifd0) return null;
+      const comp = ifd0.Compression;
+      const off  = ifd0.StripOffsets;
+      const len  = ifd0.StripByteCounts;
+      if (comp === 7 && off != null && len != null) {
+        return { offset: off, length: len, mime: 'image/jpeg' };
+      }
+      return null;
+    }
+
+    function readIFD(offset){
+      const count = view.getUint16(offset, le);
+      offset += 2;
+      const tags = {};
+      const pointers = {};
+      for (let i = 0; i < count; i++) {
+        const tag = view.getUint16(offset, le);
+        const type = view.getUint16(offset + 2, le);
+        const cnt = view.getUint32(offset + 4, le);
+        const valueOffset = offset + 8;
+        offset += 12;
+        if (tag === 0x8769) { pointers.ExifIFD = view.getUint32(valueOffset, le); }
+        else if (tag === 0x014A) { pointers.SubIFD = view.getUint32(valueOffset, le); }
+        else {
+          const name = tiffTagNames[tag] || ('0x' + tag.toString(16).toUpperCase().padStart(4,'0'));
+          tags[name] = readValue(type, cnt, valueOffset);
+        }
+      }
+      return { tags, pointers };
+    }
+
+    function readValue(type, count, valueOffset){
+      const sizes = {1:1,2:1,3:2,4:4,5:8,7:1,10:8};
+      const size = (sizes[type] || 1) * count;
+      let dataOffset = valueOffset;
+      if (size > 4) dataOffset = view.getUint32(valueOffset, le);
+      switch (type) {
+        case 2: {
+          let s = '';
+          for (let i = 0; i < count; i++) { const c = view.getUint8(dataOffset + i); if (c === 0) break; s += String.fromCharCode(c); }
+          return s;
+        }
+        case 3: {
+          if (count === 1) return view.getUint16(dataOffset, le);
+          return Array.from({length:count}, (_,i) => view.getUint16(dataOffset + i*2, le));
+        }
+        case 4: {
+          if (count === 1) return view.getUint32(dataOffset, le);
+          return Array.from({length:count}, (_,i) => view.getUint32(dataOffset + i*4, le));
+        }
+        case 5: {
+          const num = view.getUint32(dataOffset, le);
+          const den = view.getUint32(dataOffset + 4, le);
+          return den === 0 ? 0 : num / den;
+        }
+        case 10: {
+          const num = view.getInt32(dataOffset, le);
+          const den = view.getInt32(dataOffset + 4, le);
+          return den === 0 ? 0 : num / den;
+        }
+        case 1: case 7: {
+          if (count === 1) return view.getUint8(dataOffset);
+          return Array.from({length:count}, (_,i) => view.getUint8(dataOffset + i));
+        }
+        default: return null;
+      }
+    }
+  }
+
+  /* ---------- minimal Apple XML plist parser ---------- */
+  function parsePlist(xmlText){
+    const doc = new DOMParser().parseFromString(xmlText, 'text/xml');
+    const perr = doc.querySelector('parsererror');
+    if(perr) throw new Error('XML did not parse — is this a valid .phos file?');
+    const plistEl = doc.querySelector('plist');
+    if(!plistEl) throw new Error('No <plist> root element found.');
+    const rootDict = plistEl.firstElementChild;
+    if(!rootDict) throw new Error('Empty plist.');
+    return parseNode(rootDict);
+  }
+
+  function parseNode(el){
+    switch(el.tagName){
+      case 'dict': {
+        const obj = {};
+        const kids = Array.from(el.children);
+        for(let i=0;i<kids.length;i+=2){
+          const keyEl = kids[i];
+          const valEl = kids[i+1];
+          if(!keyEl || !valEl) break;
+          obj[keyEl.textContent] = parseNode(valEl);
+        }
+        return obj;
+      }
+      case 'array':
+        return Array.from(el.children).map(parseNode);
+      case 'string':
+        return el.textContent;
+      case 'integer':
+        return parseInt(el.textContent,10);
+      case 'real':
+        return parseFloat(el.textContent);
+      case 'true':
+        return true;
+      case 'false':
+        return false;
+      case 'data':
+        return '(binary data)';
+      case 'date':
+        return el.textContent;
+      default:
+        return el.textContent;
+    }
+  }
+
+  /* ---------- render ---------- */
+  function nearestAspectRatio(r){
+    const named = [
+      ['1:1',1], ['6:5',1.2], ['5:4',1.25], ['4:3',4/3], ['1.41:1 (√2)',Math.SQRT2],
+      ['3:2',1.5], ['16:10',1.6], ['16:9',16/9], ['2:1',2]
+    ];
+    let best=null, bestDiff=Infinity;
+    for(const [label,val] of named){
+      for(const candidate of [val, 1/val]){
+        const diff = Math.abs(r - candidate);
+        if(diff < bestDiff){ bestDiff = diff; best = label; }
+      }
+    }
+    return bestDiff < 0.03 ? best : null;
+  }
+
+  function colorLabelText(approval){
+    switch(approval){
+      case 0: return 'Green';
+      case 1: return 'Yellow (default/untagged)';
+      case 2: return 'Red';
+      default: return approval!=null ? `Unknown (${approval})` : '—';
+    }
+  }
+  function colorLabelClass(approval){
+    if(approval===0) return 'approved';
+    if(approval===1) return 'yellow';
+    if(approval===2) return 'red';
+    return 'muted';
+  }
+  function starRatingText(xmpData){
+    if(!xmpData) return 'Not rated';
+    const m = xmpData.match(/<xap:Rating>(\d+)<\/xap:Rating>/);
+    if(!m) return 'Not rated';
+    const n = parseInt(m[1],10);
+    return '★'.repeat(n) + '☆'.repeat(Math.max(0,5-n)) + `  (${n}/5)`;
+  }
+
+  function row(container, label, value, cls){
+    const d = document.createElement('div');
+    d.className='row';
+    d.innerHTML = `<span class="lbl">${label}</span><span class="val ${cls||''}">${value}</span>`;
+    container.appendChild(d);
+  }
+
+  function fmtBool(b){ return b ? 'On' : 'Off'; }
+
+  function renderExifCard(){
+    const card = document.getElementById('cardExif');
+    const rows = document.getElementById('exifRows');
+    rows.innerHTML = '';
+    if (!currentExif) { card.style.display = 'none'; return; }
+    card.style.display = 'block';
+    const d = currentExif.ifd0 || {};
+    const e = currentExif.exif || {};
+    const s = currentExif.subifd || {};
+
+    const make = d.Make || '';
+    const model = d.Model || d.UniqueCameraModel || '';
+    const camera = (make && model) ? (make + ' ' + model) : (make || model || '—');
+    row(rows, 'Camera', camera, 'accent');
+
+    if (d.CameraSerialNumber) row(rows, 'Serial', d.CameraSerialNumber);
+
+    const lensMake = e.LensMake || '';
+    const lensModel = e.LensModel || '';
+    const lens = (lensMake && lensModel) ? (lensMake + ' ' + lensModel) : (lensMake || lensModel || '—');
+    row(rows, 'Lens', lens, 'accent');
+
+    if (e.DateTimeOriginal) row(rows, 'Captured', e.DateTimeOriginal + (e.OffsetTimeOriginal ? ' ' + e.OffsetTimeOriginal : ''));
+
+    if (e.ExposureTime != null) {
+      let et = e.ExposureTime;
+      let etStr;
+      if (et >= 1) etStr = et.toFixed(1) + 's';
+      else { const den = Math.round(1 / et); etStr = '1/' + den + 's'; }
+      row(rows, 'Exposure', etStr);
+    }
+    if (e.ExposureProgram != null) {
+      const ep = {0:'Not defined',1:'Manual',2:'Program',3:'Aperture priority',4:'Shutter priority',5:'Creative',6:'Action',7:'Portrait',8:'Landscape'};
+      row(rows, 'Program', ep[e.ExposureProgram] || e.ExposureProgram);
+    }
+    if (e.FNumber != null) row(rows, 'Aperture', 'f/' + e.FNumber.toFixed(1));
+    if (e.MaxApertureValue != null) {
+      const maxApex = e.MaxApertureValue;
+      const maxF = Math.pow(2, maxApex / 2);
+      row(rows, 'Max Aperture', 'f/' + maxF.toFixed(1));
+    }
+    if (e.ISOSpeedRatings != null) row(rows, 'ISO', e.ISOSpeedRatings);
+    if (e.ExposureBiasValue != null) {
+      const ev = e.ExposureBiasValue;
+      row(rows, 'EV Bias', (ev >= 0 ? '+' : '') + ev.toFixed(2), ev !== 0 ? 'warn' : '');
+    }
+    if (e.FocalLength != null) {
+      let fl = e.FocalLength.toFixed(0) + ' mm';
+      if (e.FocalLengthIn35mm != null) fl += ' (35mm equiv: ' + e.FocalLengthIn35mm.toFixed(0) + ' mm)';
+      row(rows, 'Focal Length', fl);
+    }
+    if (e.SubjectDistance != null) {
+      const sd = e.SubjectDistance;
+      if (sd === 0 || sd >= 1e6) {
+        row(rows, 'Subject Distance', 'Infinity');
+      } else {
+        row(rows, 'Subject Distance', sd < 1 ? (sd*100).toFixed(0) + ' cm' : sd.toFixed(2) + ' m');
+      }
+    }
+    if (e.Flash != null) row(rows, 'Flash', e.Flash === 0 ? 'No flash' : 'Fired');
+    if (e.MeteringMode != null) {
+      const mm = {0:'Unknown',1:'Average',2:'Center-weighted',3:'Spot',4:'Multi-spot',5:'Pattern',6:'Partial',255:'Smart'};
+      row(rows, 'Metering', mm[e.MeteringMode] || e.MeteringMode);
+    }
+    if (e.ColorSpace != null) {
+      const cs = {1:'sRGB',2:'Adobe RGB',65535:'Uncalibrated'};
+      row(rows, 'Preview Color Space', cs[e.ColorSpace] || e.ColorSpace);
+    }
+    if (d.Orientation != null) {
+      const om = {1:'Normal',3:'Rotated 180°',6:'Rotated 90° CW',8:'Rotated 90° CCW'};
+      row(rows, 'Orientation', om[d.Orientation] || d.Orientation);
+    }
+    if (d.Software) row(rows, 'Firmware', d.Software, 'muted');
+    if (s.ImageWidth && s.ImageLength) {
+      const bps = Array.isArray(s.BitsPerSample) ? s.BitsPerSample[0] : s.BitsPerSample;
+      row(rows, 'Raw Resolution', s.ImageWidth + ' × ' + s.ImageLength + (bps ? ', ' + bps + '-bit' : ''));
+    }
+    if (s.StripByteCounts) {
+      const mb = (s.StripByteCounts / (1024*1024)).toFixed(1);
+      row(rows, 'Raw Size', mb + ' MB');
+    }
+    if (d.BaselineExposure != null) row(rows, 'Baseline Exposure', (d.BaselineExposure >= 0 ? '+' : '') + d.BaselineExposure.toFixed(2), 'muted');
+    if (d.BaselineSharpness != null) row(rows, 'Baseline Sharpness', d.BaselineSharpness.toFixed(2), 'muted');
+    if (d.VignettingCorrParams != null) row(rows, 'Vignetting Correction', d.VignettingCorrParams.toFixed(3), 'muted');
+    if (d.AsShotNeutral != null) {
+      const asn = Array.isArray(d.AsShotNeutral) ? d.AsShotNeutral : [d.AsShotNeutral];
+      row(rows, 'As-Shot Neutral', asn.map(v=>v.toFixed(4)).join(' / '), 'muted');
+    }
+    if (d.RawDataUniqueID) row(rows, 'Raw Data ID', d.RawDataUniqueID, 'muted');
+    if (e.ImageUniqueID) row(rows, 'Image ID', e.ImageUniqueID, 'muted');
+  }
+
+  function showPanelWithExif(){
+    const idStrip = document.getElementById('idStrip');
+    idStrip.innerHTML = '';
+    [['Source file', currentExifFilename], ['File type', 'Hasselblad 3FR Raw']].forEach(([k,v])=>{
+      const el = document.createElement('div'); el.className='id-item';
+      el.innerHTML = `<div class="k">${k}</div><div class="v">${v}</div>`;
+      idStrip.appendChild(el);
+    });
+    document.getElementById('presetNote').style.display = 'none';
+    ['cardCapture','cardTone','cardColor','cardLens','cardSharp','cardGrain','cardLocal','cardSelective','cardCurve','cardToggles'].forEach(id=>{
+      document.getElementById(id).style.display = 'none';
+    });
+    renderExifCard();
+    panel.style.display = 'block';
+  }
+
+  function showThumbnail(exifData){
+    const img = document.getElementById('thumbImg');
+    const card = document.getElementById('cardThumb');
+    if (!exifData || !exifData._preview || !exifData._buffer) {
+      if (img.src) URL.revokeObjectURL(img.src);
+      img.src = ''; img.style.display = 'none';
+      card.style.display = 'none';
+      return;
+    }
+    const p = exifData._preview;
+    const buf = exifData._buffer;
+    const slice = buf.slice(p.offset, p.offset + p.length);
+    const blob = new Blob([slice], {type: p.mime});
+    const url = URL.createObjectURL(blob);
+    img.src = url;
+    img.style.display = 'block';
+    card.style.display = 'block';
+  }
+
+  function resetPair(){
+    loadedPhos = null; loadedPhosName = '';
+    loaded3fr = null; loaded3frName = '';
+    currentExif = null; currentExifFilename = '';
+    currentIC = null; currentSettings = null; currentFilename = '';
+    const img = document.getElementById('thumbImg');
+    const card = document.getElementById('cardThumb');
+    if (img.src) URL.revokeObjectURL(img.src);
+    img.src = ''; img.style.display = 'none';
+    card.style.display = 'none';
+    document.getElementById('idStrip').innerHTML = '';
+    document.getElementById('idStrip').style.display = 'none';
+    document.getElementById('presetNote').style.display = 'none';
+    ['cardCapture','cardTone','cardColor','cardLens','cardSharp','cardGrain','cardLocal','cardSelective','cardCurve','cardToggles'].forEach(id=>{
+      document.getElementById(id).style.display = 'block';
+    });
+    panel.style.display = 'none';
+    errBox.style.display = 'none';
+  }
+
+  document.getElementById('clearBtn').addEventListener('click', resetPair);
+
+  function render(data, filename){
+    errBox.style.display = 'none';
+    const settingsArr = data.ImageSettings || [];
+    let idx = (typeof data.CurrentIx === 'number' && data.CurrentIx >= 0 && data.CurrentIx < settingsArr.length)
+      ? data.CurrentIx
+      : settingsArr.length - 1;
+    if(idx < 0) idx = 0;
+    const settings = settingsArr[idx] || {};
+    const ic = settings.ImageCorrection || {};
+    const desc = settings.ImageDescription || {};
+
+    // ID strip
+    const idStrip = document.getElementById('idStrip');
+    idStrip.innerHTML='';
+    const idItems = [
+      ['Source file', filename],
+      ['GUID', data.GUID || '—'],
+      ['Phocus schema', data.Version != null ? 'v'+data.Version : '—'],
+      ['Color label', colorLabelText(data.Approval), colorLabelClass(data.Approval)],
+      ['Star rating', starRatingText(data.XMPData)],
+      ['HNCS preset', (settings.ReferenceSettingName && settings.ReferenceSettingName.trim()) || 'Standard / 3FR baseline'],
+      ['Edit entry read', `${idx+1} of ${settingsArr.length}` + (settingsArr.length>1 ? '  (latest commit)' : '')],
+    ];
+    idItems.forEach(([k,v,cls])=>{
+      const el = document.createElement('div');
+      el.className='id-item';
+      el.innerHTML = `<div class="k">${k}</div><div class="v ${cls||''}">${v}</div>`;
+      idStrip.appendChild(el);
+    });
+    const presetNote = document.getElementById('presetNote');
+    if(!settings.ReferenceSettingName || !settings.ReferenceSettingName.trim()){
+      presetNote.style.display='block';
+      presetNote.textContent = "An empty preset field means either Standard was explicitly chosen or no preset was ever touched — Phocus writes the same empty value for both, so this file can't distinguish which.";
+    } else {
+      presetNote.style.display='none';
+    }
+
+    // Capture
+    const capRows = document.getElementById('captureRows');
+    capRows.innerHTML='';
+    row(capRows,'Autofocus', fmtBool(desc.AutoFocus));
+    row(capRows,'Rotation', (desc.Rotation!=null?desc.Rotation:'0') + '°');
+    row(capRows,'Mirrored', fmtBool(desc.Mirror));
+    row(capRows,'Output resolution', (desc.Resolution!=null?desc.Resolution:'—') + ' ppi');
+    row(capRows,'Resize level', desc.ResizeLevel!=null?desc.ResizeLevel:'—', 'muted');
+    const rc = desc.RelativeCrop;
+    const cropped = rc ? (rc.Left>0||rc.Top>0||rc.Right<1||rc.Bottom<1) : false;
+    row(capRows,'Crop', cropped ? 'Cropped' : 'Full frame', cropped?'warn':'accent');
+    if(cropped && rc){
+      row(capRows,'Crop boundaries (L/R/T/B)', `${(rc.Left*100).toFixed(1)}% / ${(rc.Right*100).toFixed(1)}% / ${(rc.Top*100).toFixed(1)}% / ${(rc.Bottom*100).toFixed(1)}%`, 'muted');
+      const canvasW = ic.AdjustmentLayers && ic.AdjustmentLayers.Width;
+      const canvasH = ic.AdjustmentLayers && ic.AdjustmentLayers.Height;
+      if(canvasW && canvasH){
+        const wFrac = rc.Right - rc.Left;
+        const hFrac = rc.Bottom - rc.Top;
+        const cropW = Math.round(wFrac * canvasW);
+        const cropH = Math.round(hFrac * canvasH);
+        row(capRows,'Full-frame canvas', `${canvasW} × ${canvasH} px`, 'muted');
+        row(capRows,'Cropped output', `${cropW} × ${cropH} px`);
+        const ratio = cropW / cropH;
+        const named = nearestAspectRatio(ratio);
+        row(capRows,'Crop aspect ratio', `${ratio.toFixed(3)}:1${named ? ' (~'+named+')' : ''}`);
+      } else {
+        const wFrac = ((rc.Right - rc.Left)*100).toFixed(1);
+        const hFrac = ((rc.Bottom - rc.Top)*100).toFixed(1);
+        row(capRows,'Crop retains', `${wFrac}% × ${hFrac}% of frame`, 'muted');
+      }
+    }
+    const note = document.createElement('div');
+    note.style.cssText='font-family:var(--mono);font-size:10.5px;color:var(--text-2);margin-top:8px;line-height:1.5;';
+    note.textContent = 'True capture data (f-stop, shutter, ISO, focal length, lens ID) lives in the 3FR\'s own EXIF, not in this sidecar — the .phos only stores the edit recipe applied on top.';
+    capRows.appendChild(note);
+
+    // Exposure
+    const toneRows = document.getElementById('toneRows');
+    toneRows.innerHTML='';
+    row(toneRows,'HDR', fmtBool(ic.HDR), ic.HDR?'accent':'');
+    if(ic.HDR){
+      row(toneRows,'Limit', fmtHdrLimit(ic.HDRLimit));
+      row(toneRows,'HDR Highlight Strength', ic.HDRHighlightStrength);
+    }
+    const evStops = (ic.EV != null) ? Math.log2(ic.EV) : 0;
+    row(toneRows,'EV', (evStops>0?'+':'')+evStops.toFixed(2), evStops!==0?'warn':'');
+    row(toneRows,'Contrast', ic.Contrast);
+    row(toneRows,'Brightness', ic.Brightness);
+    const hlRecov = ic.HDR ? (ic.HighlightRecoveryHDR != null ? ic.HighlightRecoveryHDR : ic.HighlightRecovery) : ic.HighlightRecovery;
+    row(toneRows,'Recovery', hlRecov);
+    row(toneRows,'Shadow Fill', ic.ShadowFill);
+    row(toneRows,'Clarity', ic.Clarity);
+    row(toneRows,'Detail', ic.ClarityDetail != null ? ic.ClarityDetail : '—');
+    row(toneRows,'Highlight desaturation', ic.HighlightDesaturation);
+    row(toneRows,'Gamma (R/G/B)', `${ic.GammaRed} / ${ic.GammaGreen} / ${ic.GammaBlue}`, 'muted');
+
+    // Color
+    const colorRows = document.getElementById('colorRows');
+    colorRows.innerHTML='';
+    const wbEdited = (ic.ColorTemperature && ic.ColorTemperature !== 0) || (ic.Tint && ic.Tint !== 0);
+    row(colorRows,'White balance', wbEdited ? `Custom (${ic.ColorTemperature}K)` : 'As shot / default', wbEdited?'warn':'');
+    row(colorRows,'WB set via eyedropper', fmtBool(ic.ApplyCustomWhite), 'muted');
+    row(colorRows,'Color temperature', ic.ColorTemperature);
+    const uiTint = (ic.Tint!=null) ? Math.round(ic.Tint * -3000) : null;
+    row(colorRows,'Tint (UI value)', uiTint!=null ? uiTint : '—');
+    row(colorRows,'Tint (stored value)', ic.Tint!=null ? ic.Tint : '—', 'muted');
+    row(colorRows,'Saturation', ic.Saturation);
+    row(colorRows,'Vibrancy', ic.Vibrancy);
+    row(colorRows,'Grayscale conversion', fmtBool(ic.ApplyGrayScale));
+    row(colorRows,'Color working space', fmtColorSpace(ic.ColorWorkingSpace));
+    row(colorRows,'Embed profile on export', fmtBool(ic.EmbedProfile));
+    function fmtProfile(name){
+      const map = {'.dfR:':'Default RGB','.dp:':'HNCS Default','.dfG:':'Default Grayscale','.dfC:':'Default CMYK'};
+      return map[name] || name;
+    }
+    function fmtHdrLimit(v){
+      const map = {0:'Off',1:'1 stop',2:'2 stops',3:'3 stops',4:'4 stops',5:'Full'};
+      return map[v] != null ? map[v] : v;
+    }
+    function fmtColorSpace(v){
+      const map = {0:'Hasselblad RGB',1:'Hasselblad L* RGB'};
+      return map[v] != null ? map[v] : v;
+    }
+    if(ic.RGBProfile && ic.RGBProfile.Name) row(colorRows,'Output profile', fmtProfile(ic.RGBProfile.Name), 'muted');
+    if(ic.InputProfile && ic.InputProfile.Name) row(colorRows,'HNCS rendering profile', fmtProfile(ic.InputProfile.Name), 'muted');
+
+    // Lens & geometry
+    const lensRows = document.getElementById('lensRows');
+    lensRows.innerHTML='';
+    const lensMode = ic.LensCorrection || 0;
+    row(lensRows,'Lens correction profile', ic.ApplyLensCorrection ? 'On' : 'Off', ic.ApplyLensCorrection?'accent':'');
+    if(ic.ApplyLensCorrection){
+      row(lensRows,'  └ Distortion', (lensMode & 1) ? 'On' : 'Off', (lensMode & 1)?'accent':'muted');
+      row(lensRows,'  └ Chromatic aberration', (lensMode & 2) ? 'On' : 'Off', (lensMode & 2)?'accent':'muted');
+      row(lensRows,'  └ Vignetting', (lensMode & 4) ? 'On' : 'Off', (lensMode & 4)?'accent':'muted');
+      row(lensRows,'  └ Raw mode value', lensMode, 'muted');
+    }
+    row(lensRows,'Vignette correction amount', ic.VignetteAmount);
+    row(lensRows,'Adaptive CA correction', fmtBool(ic.ApplyAdaptiveCa));
+    row(lensRows,'Defringe (green/purple)', fmtBool(ic.ApplyDefringe));
+    if(ic.ApplyDefringe || ic.GreenDefringeAmount || ic.PurpleDefringeAmount){
+      row(lensRows,'Green defringe amount', ic.GreenDefringeAmount, 'muted');
+      row(lensRows,'Purple defringe amount', ic.PurpleDefringeAmount, 'muted');
+    }
+    row(lensRows,'Keystone correction', fmtBool(ic.ApplyKeystone), ic.ApplyKeystone?'accent':'');
+    if(ic.ApplyKeystone){
+      row(lensRows,'  └ Amount', ic.KeyAmount != null ? ic.KeyAmount : '—');
+      row(lensRows,'  └ Crop outside frame', fmtBool(ic.KeyCropOutside), ic.KeyCropOutside?'warn':'');
+      row(lensRows,'  └ Horizontal offset', ic.KeyHorizontalOffset!=null ? ic.KeyHorizontalOffset.toFixed(3) : '—', 'muted');
+      row(lensRows,'  └ Vertical offset', ic.KeyVerticalOffset!=null ? ic.KeyVerticalOffset.toFixed(3) : '—', 'muted');
+      row(lensRows,'  └ Output aspect', (ic.KeyAspect!=null && ic.KeyAspect!==0) ? ic.KeyAspect.toFixed(3) : 'Original / unset', 'muted');
+    }
+    row(lensRows,'Dust removal', fmtBool(ic.ApplyDustRemoval));
+    row(lensRows,'Dust points recorded', ic.DustPointCount);
+    
+    // Sharpening & Noise Filter
+    const sharpRows = document.getElementById('sharpRows');
+    sharpRows.innerHTML='';
+    row(sharpRows,'Unsharp mask', fmtBool(ic.ApplyUSM), ic.ApplyUSM?'accent':'');
+    if(ic.ApplyUSM){
+      const uiRadius = (ic.USMRadius!=null) ? (ic.USMRadius/10).toFixed(1) : '—';
+      row(sharpRows,'Amount', ic.USMAmount);
+      row(sharpRows,'Radius', uiRadius);
+      row(sharpRows,'Threshold', ic.Threshold != null ? ic.Threshold : '—');
+      row(sharpRows,'Dark Limit', ic.USMDarkLimit);
+    }
+    row(sharpRows,'Luminance', ic.ApplyNoiseFilterBias ? ic.NoiseFilterBias : 'Off');
+    row(sharpRows,'Color', ic.ColorNoiseRadius);
+    row(sharpRows,'Moiré', ic.MoireRemoval);
+
+    // Film grain
+    const grainRows = document.getElementById('grainRows');
+    grainRows.innerHTML='';
+    row(grainRows,'Film grain', fmtBool(ic.ApplyFilmGrain), ic.ApplyFilmGrain?'warn':'');
+    if(ic.ApplyFilmGrain){
+      row(grainRows,'Amount', ic.FilmGrainAmount);
+      row(grainRows,'Size', ic.FilmGrainSize);
+      row(grainRows,'Roughness', ic.FilmGrainRoughness);
+      row(grainRows,'Color', ic.FilmGrainColor);
+      row(grainRows,'Type', ic.FilmGrainType);
+    } else {
+      row(grainRows,'Details','— disabled —','muted');
+    }
+
+    // curve scope
+    renderCurveScope(ic.Gradations || []);
+    renderSelectiveColor(ic);
+    renderLocalAdjustments(ic);
+
+    // toggles grid
+    const togglesGrid = document.getElementById('togglesGrid');
+    togglesGrid.innerHTML='';
+    const applyKeys = Object.keys(ic).filter(k=>k.startsWith('Apply')).sort();
+    applyKeys.forEach(k=>{
+      const on = !!ic[k];
+      const label = k.replace(/^Apply/,'').replace(/([A-Z])/g,' $1').trim();
+      const t = document.createElement('div');
+      t.className = 'toggle ' + (on?'on':'off');
+      t.innerHTML = `<span class="led"></span><span class="lab">${label}</span>`;
+      togglesGrid.appendChild(t);
+    });
+
+    ['cardCapture','cardTone','cardColor','cardLens','cardSharp','cardGrain','cardCurve','cardToggles'].forEach(id=>{
+      document.getElementById(id).style.display = 'block';
+    });
+    document.getElementById('idStrip').style.display = 'flex';
+    renderExifCard();
+    showThumbnail(currentExif);
+    panel.style.display='block';
+  }
+
+  const STRUCTURAL_LAYER_KEYS = new Set(['Active','LayerID','LayerType','MaskInvert','Name','fStartPointX','fStartPointY',
+    'streamableVersion','GradientList','RadialList','BrushList','MaskList','From','To','PointX','PointY']);
+
+  function fmtParamLabel(k){
+    return k.replace(/([A-Z])/g,' $1').trim();
+  }
+
+  function renderLocalAdjustments(ic){
+    const card = document.getElementById('cardLocal');
+    const rows = document.getElementById('localRows');
+    rows.innerHTML='';
+    const layers = (ic.AdjustmentLayers && ic.AdjustmentLayers.Layers) || [];
+    if(!layers.length){ card.style.display='none'; return; }
+    card.style.display='block';
+
+    layers.forEach((layer, i)=>{
+      let maskType = 'Unknown mask';
+      let direction = '';
+      if(layer.GradientList && layer.GradientList.length){
+        maskType = 'Linear gradient';
+        const g = layer.GradientList[0];
+        if(g && g.From && g.To){
+          const dx = g.To.PointX - g.From.PointX;
+          const dy = g.To.PointY - g.From.PointY;
+          const angle = Math.atan2(dy,dx) * 180/Math.PI;
+          direction = `, ${angle.toFixed(0)}° direction`;
+        }
+      } else if(layer.RadialList && layer.RadialList.length){
+        maskType = 'Radial mask';
+      } else if(layer.BrushList || layer.MaskList){
+        maskType = 'Brush mask';
+      }
+
+      const params = Object.keys(layer)
+        .filter(k => !STRUCTURAL_LAYER_KEYS.has(k) && typeof layer[k] === 'number')
+        .map(k => `${fmtParamLabel(k)} ${layer[k]>0?'+':''}${layer[k].toFixed(2)}`);
+
+      const wrap = document.createElement('div');
+      wrap.style.cssText='padding:9px 0;border-bottom:1px solid var(--line-soft);';
+      wrap.innerHTML = `
+        <div style="display:flex;align-items:center;gap:8px;font-family:var(--mono);font-size:12px;margin-bottom:4px;">
+          <span style="width:7px;height:7px;border-radius:50%;background:${layer.Active?'var(--cyan)':'#3a3f44'};box-shadow:${layer.Active?'0 0 5px var(--cyan)':'none'};flex:none;"></span>
+          <strong style="color:var(--text-0);">${layer.Name || 'Layer '+(i+1)}</strong>
+          <span style="color:var(--text-2);">— ${maskType}${direction}${layer.MaskInvert?' (inverted)':''}</span>
+        </div>
+        <div style="font-family:var(--mono);font-size:11.5px;color:var(--cyan);padding-left:15px;">
+          ${params.length ? params.join('   ') : '<span style="color:var(--text-2);">no parameter offsets set</span>'}
+        </div>`;
+      rows.appendChild(wrap);
+    });
+  }
+
+  function hslToHex(h,s,l){
+    s = Math.max(0, Math.min(1, s));
+    l = Math.max(0, Math.min(1, l));
+    const c = (1 - Math.abs(2*l - 1)) * s;
+    const x = c * (1 - Math.abs((h/60) % 2 - 1));
+    const m = l - c/2;
+    let r=0,g=0,b=0;
+    if(h<60){r=c;g=x;b=0;} else if(h<120){r=x;g=c;b=0;}
+    else if(h<180){r=0;g=c;b=x;} else if(h<240){r=0;g=x;b=c;}
+    else if(h<300){r=x;g=0;b=c;} else {r=c;g=0;b=x;}
+    const toHex = v => Math.round((v+m)*255).toString(16).padStart(2,'0');
+    return '#'+toHex(r)+toHex(g)+toHex(b);
+  }
+
+  function renderSelectiveColor(ic){
+    const card = document.getElementById('cardSelective');
+    const rows = document.getElementById('selectiveRows');
+    rows.innerHTML='';
+    const srcH = ic.SelectiveSrcH || [];
+    if(!srcH.length){ card.style.display='none'; return; }
+    card.style.display='block';
+
+    const srcS = ic.SelectiveSrcS || [];
+    const srcL = ic.SelectiveSrcL || [];
+    const dstH = ic.SelectiveDstH || [];
+    const dstS = ic.SelectiveDstS || [];
+    const dstL = ic.SelectiveDstL || [];
+    const angle = ic.SelectiveAngle || [];
+
+    for(let i=0;i<srcH.length;i++){
+      const h = srcH[i];
+      const swatch = hslToHex(h, Math.min(1,srcS[i]!=null?srcS[i]:1), srcL[i]!=null?srcL[i]:0.5);
+      const dH = (dstH[i]!=null?dstH[i]:h) - h;
+      const dS = (dstS[i]!=null?dstS[i]:1) - (srcS[i]!=null?srcS[i]:1);
+      const dL = (dstL[i]!=null?dstL[i]:0.5) - (srcL[i]!=null?srcL[i]:0.5);
+      const wrap = document.createElement('div');
+      wrap.style.cssText='display:flex;align-items:center;gap:12px;padding:8px 0;border-bottom:1px solid var(--line-soft);';
+      wrap.innerHTML = `
+        <div style="width:22px;height:22px;border-radius:50%;background:${swatch};border:1px solid var(--line);flex:none;"></div>
+        <div style="font-family:var(--mono);font-size:11.5px;color:var(--text-1);flex:1;">
+          Band ${i+1} — hue ${h.toFixed(0)}°, ±${(angle[i]!=null?angle[i]:0).toFixed(0)}° range
+        </div>
+        <div style="font-family:var(--mono);font-size:11.5px;color:var(--text-0);text-align:right;">
+          ${Math.abs(dH)>0.5 ? `Δhue ${dH>0?'+':''}${dH.toFixed(1)}°  ` : ''}${Math.abs(dS)>0.01 ? `Δsat ${dS>0?'+':''}${dS.toFixed(2)}  ` : ''}${Math.abs(dL)>0.005 ? `Δlight ${dL>0?'+':''}${dL.toFixed(2)}` : ''}
+        </div>`;
+      rows.appendChild(wrap);
+    }
+  }
+
+  function renderCurveScope(gradations){
+    const box = document.getElementById('curveSvgBox');
+    const legend = document.getElementById('curveLegend');
+    box.innerHTML=''; legend.innerHTML='';
+
+    const W=260,H=260,PAD=14;
+    const colors = ['#e0a24a','#c96a5c','#7fae6a','#5cc9c9','#9aa0a6','#9aa0a6','#9aa0a6','#9aa0a6'];
+    const names = ['Master','Red','Green','Blue','Ch5','Ch6','Ch7','Ch8'];
+
+    let svg = `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" style="background:var(--bg-2);border:1px solid var(--line);border-radius:4px;">`;
+    for(let i=0;i<=4;i++){
+      const p = PAD + (W-2*PAD)*i/4;
+      svg += `<line x1="${p}" y1="${PAD}" x2="${p}" y2="${H-PAD}" stroke="#26292d" stroke-width="1"/>`;
+      svg += `<line x1="${PAD}" y1="${p - PAD + PAD}" x2="${W-PAD}" y2="${p - PAD + PAD}" stroke="#26292d" stroke-width="1"/>`;
+    }
+    svg += `<rect x="${PAD}" y="${PAD}" width="${W-2*PAD}" height="${H-2*PAD}" fill="none" stroke="#33383d" stroke-width="1"/>`;
+
+    let anyCustom = false;
+    const usedChannels = Math.min(gradations.length, 4);
+
+    for(let c=0;c<usedChannels;c++){
+      const grad = gradations[c];
+      if(!grad || !grad.Points || !grad.Points.length) continue;
+      const pts = grad.Points.slice().sort((a,b)=>a.X-b.X);
+      const isCustom = !(pts.length===2 && pts[0].X===0 && pts[0].Y===0 && pts[1].X===255 && pts[1].Y===255);
+      if(isCustom) anyCustom = true;
+      const pathPts = pts.map(p=>{
+        const x = PAD + (p.X/255)*(W-2*PAD);
+        const y = (H-PAD) - (p.Y/255)*(H-2*PAD);
+        return `${x.toFixed(1)},${y.toFixed(1)}`;
+      }).join(' ');
+      svg += `<polyline points="${pathPts}" fill="none" stroke="${colors[c]}" stroke-width="1.6" opacity="${isCustom?0.95:0.55}"/>`;
+    }
+    svg += `</svg>`;
+    box.innerHTML = svg;
+
+    for(let c=0;c<usedChannels;c++){
+      const grad = gradations[c];
+      const pts = grad && grad.Points ? grad.Points : [];
+      const isCustom = !(pts.length===2 && pts[0].X===0 && pts[0].Y===0 && pts[1].X===255 && pts[1].Y===255);
+      const div = document.createElement('div');
+      div.className='leg';
+      div.innerHTML = `<span class="sw" style="background:${colors[c]}"></span>${names[c]} — ${isCustom?'custom curve':'linear (default)'}`;
+      legend.appendChild(div);
+    }
+    if(!anyCustom){
+      const note = document.createElement('div');
+      note.style.marginTop='4px';
+      note.style.color='var(--text-2)';
+      note.textContent = 'All channels linear — no manual curve adjustment applied.';
+      legend.appendChild(note);
+    }
+  }
+})();
+</script>
+</body>
+</html>
